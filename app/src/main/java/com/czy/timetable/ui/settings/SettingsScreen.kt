@@ -388,7 +388,7 @@ fun SettingsBottomSheet(
                     SettingClickableCard(
                         icon = Icons.AutoMirrored.Outlined.Send,
                         title = "測試通知",
-                        subtitle = "立即發送測試通知至您的手機"
+                        subtitle = "只會立刻送出通知，不會測試上課前的鬧鐘時間"
                     ) {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -396,6 +396,16 @@ fun SettingsBottomSheet(
                             notificationHelper.sendTestNotification(reminderMode)
                         }
                     }
+
+                    UpcomingReminderSection(
+                        courses = courses,
+                        globalNotify = globalNotify,
+                        vacationEnabled = vacationEnabled,
+                        winterStart = winterStart,
+                        winterEnd = winterEnd,
+                        summerStart = summerStart,
+                        summerEnd = summerEnd
+                    )
                 }
 
                 "theme" -> {

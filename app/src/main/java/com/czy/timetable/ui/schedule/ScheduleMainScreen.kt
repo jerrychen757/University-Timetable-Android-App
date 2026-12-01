@@ -146,6 +146,10 @@ fun ScheduleMainScreen(
                         HorizontalDivider(color = Color(0xFFFED7AA))
                     }
                 }
+
+                ReminderReliabilityBanner(
+                    remindersEnabled = globalNotify && courses.any { it.shouldNotify }
+                )
             }
         },
         floatingActionButton = {
