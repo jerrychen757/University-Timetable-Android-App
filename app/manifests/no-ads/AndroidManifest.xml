@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!--
+        Merged only when BuildConfig.ADS_ENABLED is false.
+        Removes the Mobile Ads auto-init provider. The main manifest still
+        declares APPLICATION_ID (Google's sample app id when no real app id
+        is configured) so the SDK does not crash if something touches it.
+    -->
+    <application>
+        <provider
+            android:name="com.google.android.gms.ads.MobileAdsInitProvider"
+            android:authorities="${applicationId}.mobileadsinitprovider"
+            tools:node="remove" />
+    </application>
+</manifest>

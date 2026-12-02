@@ -52,7 +52,6 @@ fun SettingsBottomSheet(
     val context = LocalContext.current
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
-    val activity = context as? Activity
     val notificationHelper = remember { NotificationHelper(context) }
     val showVersionDialog = remember { mutableStateOf(false) }
 
@@ -128,10 +127,7 @@ fun SettingsBottomSheet(
                     text = {
                         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                             Text(
-                                "1. 資料儲存\n本應用程式（排課小幫手）之課表資料皆儲存於您的設備本機端（SQLite），我們不會將您的個人排課資料上傳至任何外部伺服器。\n\n" +
-                                        "2. 檔案存取權限\n當您使用「匯出」或「還原」功能時，應用程式需要存取您指定的儲存空間，以進行檔案讀寫，確保資料安全備份。\n\n" +
-                                        "3. 廣告與第三方服務\n本應用程式使用 Google AdMob 提供廣告服務。Google 可能會使用 Cookie 或行動廣告識別碼來投遞個人化廣告。您可以隨時在手機系統設定中重置您的廣告識別碼。\n\n" +
-                                        "4. 聯絡我們\n若對本隱私權條款有任何疑問，歡迎隨時透過支援管道與開發團隊聯繫。",
+                                privacyPolicyText(),
                                 fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 lineHeight = 20.sp
@@ -281,8 +277,10 @@ fun SettingsBottomSheet(
                     SettingClickableCard(icon = Icons.Outlined.Security, title = "隱私權條款", iconTint = Color(0xFF3B82F6)) {
                         showPrivacyDialog = true
                     }
-                    SettingClickableCard(icon = Icons.Outlined.FavoriteBorder, title = "贊助開發者", subtitle = "觀看廣告支持我們", iconTint = Color(0xFFEF4444), titleColor = Color(0xFFEF4444)) {
-                        activity?.let { AdManager.showAd(it) }
+                    if (AdManager.isEnabled()) {
+                        SettingClickableCard(icon = Icons.Outlined.FavoriteBorder, title = "贊助開發者", subtitle = "觀看廣告支持我們", iconTint = Color(0xFFEF4444), titleColor = Color(0xFFEF4444)) {
+                            (context as? Activity)?.let { AdManager.showAd(it) }
+                        }
                     }
                     SettingClickableCard(icon = Icons.Outlined.Delete, title = "重置所有資料", iconTint = Color(0xFFEF4444), titleColor = Color(0xFFEF4444)) {
                         showResetDialog = true
@@ -652,6 +650,19 @@ fun SettingToggleCard(icon: ImageVector, title: String, subtitle: String, checke
                 )
             )
         }
+    }
+}
+
+private fun privacyPolicyText(): String {
+    val storage = "1. 資料儲存\n本應用程式（排課小幫手）之課表資料皆儲存於您的設備本機端（SQLite），我們不會將您的個人排課資料上傳至任何外部伺服器。\n\n"
+    val files = "2. 檔案存取權限\n當您使用「匯出」或「還原」功能時，應用程式需要存取您指定的儲存空間，以進行檔案讀寫，確保資料安全備份。\n\n"
+    val contact = "若對本隱私權條款有任何疑問，歡迎隨時透過支援管道與開發團隊聯繫。"
+    return if (AdManager.isEnabled()) {
+        storage + files +
+            "3. 廣告與第三方服務\n本應用程式使用 Google AdMob 提供廣告服務。Google 可能會使用 Cookie 或行動廣告識別碼來投遞個人化廣告。您可以隨時在手機系統設定中重置您的廣告識別碼。\n\n" +
+            "4. 聯絡我們\n$contact"
+    } else {
+        storage + files + "3. 聯絡我們\n$contact"
     }
 }
 
