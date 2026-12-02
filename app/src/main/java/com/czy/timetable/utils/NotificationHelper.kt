@@ -2,6 +2,7 @@ package com.czy.timetable
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
@@ -92,23 +93,30 @@ class NotificationHelper(private val context: Context) {
         notificationManager.notify(1001, builder.build())
     }
 
-    fun sendClassAlarm(courseName: String, location: String, mode: Int) {
+    fun sendClassAlarm(courseName: String, location: String, mode: Int, notificationId: Int = courseName.hashCode()) {
         val isAlarm = mode == 1
         val channelId = if (isAlarm) alarmChannelId else notifyChannelId
         val locText = if (location.isNotEmpty()) "上課地點：$location" else "該準備上課囉！"
+        val contentIntent = PendingIntent.getActivity(
+            context,
+            notificationId,
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.mipmap.ic_launcher_round)
             .setContentTitle("⏰ $courseName 即將開始")
             .setContentText(locText)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(if (isAlarm) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(contentIntent)
             .setAutoCancel(true)
 
-        if (isAlarm) {
-            builder.setCategory(NotificationCompat.CATEGORY_ALARM)
-        }
-
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        notificationManager.notify(courseName.hashCode(), builder.build())
+        notificationManager.notify(notificationId, builder.build())
     }
 }
