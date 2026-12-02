@@ -18,6 +18,7 @@ app/release/
 # Build folders
 /build
 app/build/
+buildSrc/build/
 .externalNativeBuild
 .cxx
 

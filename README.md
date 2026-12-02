@@ -39,14 +39,27 @@ Requirements:
 
 ## AdMob
 
-Put your AdMob IDs in `local.properties`. Do not commit that file.
+The sponsor row in Settings (贊助開發者) and rewarded ads are included only when both real AdMob IDs are set in `local.properties`. That file is gitignored. Do not commit it, and do not commit real IDs anywhere else.
 
 ```properties
-admob.app.id=YOUR_ADMOB_APP_ID
-admob.rewarded.unit.id=YOUR_REWARDED_AD_UNIT_ID
+admob.app.id=ca-app-pub-xxxxxxxxxxxxxxxx~yyyyyyyyyy
+admob.rewarded.unit.id=ca-app-pub-xxxxxxxxxxxxxxxx/zzzzzzzzzz
 ```
 
-If either property is missing, the build falls back to Google's public test ad IDs.
+`BuildConfig.ADS_ENABLED` is true only when both properties are present, non-blank, and not one of Google's public sample IDs. Every official sample ID uses publisher `ca-app-pub-3940256099942544`, including:
+
+- sample app id `ca-app-pub-3940256099942544~3347511713`
+- sample rewarded unit id `ca-app-pub-3940256099942544/5224354917`
+
+These properties are read from `local.properties` only. The build does not read AdMob IDs from environment variables.
+
+If either value is missing, blank, or a sample ID (the usual result of cloning this public repository), `ADS_ENABLED` is false:
+
+- Settings does not show 贊助開發者, and the privacy notice does not say the app serves ads.
+- The app does not call `MobileAds.initialize` and does not load a rewarded ad.
+- The manifest still declares `com.google.android.gms.ads.APPLICATION_ID`. Without a real app id that value is Google's sample app id, so the Mobile Ads SDK has an application id and does not crash. The SDK auto-init provider is removed in that build, so ads are not initialized.
+
+Debug and release follow the same rule. With real keys, both build types request the rewarded unit id from `local.properties`. While developing against those keys, register the device as a test device in the AdMob console so the requests are not counted as live traffic. Sample IDs in `local.properties` leave `ADS_ENABLED` false and hide the sponsor button.
 
 ## School course API
 

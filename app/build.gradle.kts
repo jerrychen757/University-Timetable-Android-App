@@ -1,3 +1,4 @@
+import com.czy.timetable.ads.AdMobKeys
 import java.io.FileInputStream
 import java.util.Properties
 
@@ -17,8 +18,12 @@ if (localPropertiesFile.exists()) {
     }
 }
 
-val admobAppId: String = localProperties.getProperty("admob.app.id") ?: "ca-app-pub-3940256099942544~3347511713"
-val admobRewardedUnitId: String = localProperties.getProperty("admob.rewarded.unit.id") ?: "ca-app-pub-3940256099942544/5224354917"
+// local.properties only. This project does not read AdMob IDs from the environment.
+val admobAppId: String? = localProperties.getProperty("admob.app.id")
+val admobRewardedUnitId: String? = localProperties.getProperty("admob.rewarded.unit.id")
+val adsEnabled: Boolean = AdMobKeys.adsEnabled(admobAppId, admobRewardedUnitId)
+val manifestAdMobAppId: String = AdMobKeys.manifestAppId(admobAppId)
+val rewardedUnitIdForBuild: String = AdMobKeys.rewardedUnitIdForBuild(admobAppId, admobRewardedUnitId)
 
 android {
     namespace = "com.czy.timetable"
@@ -33,11 +38,20 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        manifestPlaceholders["admobAppId"] = admobAppId
-        buildConfigField("String", "ADMOB_REWARDED_UNIT_ID", "\"$admobRewardedUnitId\"")
+        // Placeholder sample app id when no real app id is configured, so the
+        // Mobile Ads SDK still has APPLICATION_ID and does not crash.
+        manifestPlaceholders["admobAppId"] = manifestAdMobAppId
+        buildConfigField("boolean", "ADS_ENABLED", adsEnabled.toString())
+        buildConfigField("String", "ADMOB_REWARDED_UNIT_ID", javaStringLiteral(rewardedUnitIdForBuild))
     }
 
     buildTypes {
+        debug {
+            // Debug does not swap in Google's sample rewarded unit id.
+            // When ADS_ENABLED is true, debug requests the same unit id as release
+            // (the value from local.properties). Register a test device in AdMob
+            // while developing so those requests are not counted as real traffic.
+        }
         release {
             // 建議在上架前將 isMinifyEnabled 設為 true，開啟 R8 混淆與最佳化，能縮小 App 體積並提升 Compose 效能
             isMinifyEnabled = true
@@ -61,6 +75,37 @@ android {
         compose = true
         buildConfig = true
     }
+
+    sourceSets {
+        getByName("test") {
+            // Same AdMobKeys.kt the buildscript uses, so unit tests cover the flag.
+            java.srcDir(rootProject.file("buildSrc/src/main/kotlin"))
+        }
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        if (!adsEnabled) {
+            // Drops MobileAdsInitProvider so a public build does not initialize ads.
+            variant.sources.manifests.addStaticManifestFile("manifests/no-ads/AndroidManifest.xml")
+        }
+    }
+}
+
+fun javaStringLiteral(value: String): String {
+    val escaped = buildString {
+        value.forEach { ch ->
+            when (ch) {
+                '\\' -> append("\\\\")
+                '"' -> append("\\\"")
+                '\n' -> append("\\n")
+                '\r' -> append("\\r")
+                else -> append(ch)
+            }
+        }
+    }
+    return "\"$escaped\""
 }
 
 ksp {
